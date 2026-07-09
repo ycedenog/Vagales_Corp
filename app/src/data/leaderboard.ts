@@ -90,7 +90,7 @@ export const cs2Leaderboard: LeaderboardEntry[] = [
     winRate: 66,
     points: 5493,
     trend: 'up',
-    foto: '/images/Wonsang.png'
+    foto: '/images/Jaren.png'
   },
   {
     position: 8,
@@ -129,12 +129,12 @@ export const cs2Leaderboard: LeaderboardEntry[] = [
     winRate: 46,
     points: 4030,
     trend: 'down',
-    foto: '/images/Tommy.png'
+    foto: '/images/Tommy.jpg'
   },
   {
     position: 11,
     playerId: 'william',
-    playerName: 'William Pearrieta',
+    playerName: 'William Peñarrieta',
     playerNickname: 'Will EzMid',
     matches: 351,
     wins: 207,
