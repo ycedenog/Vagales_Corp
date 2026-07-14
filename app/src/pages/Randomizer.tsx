@@ -32,7 +32,6 @@ export default function Randomizer() {
       if (prev.includes(id)) {
         return prev.filter(pId => pId !== id);
       }
-      if (prev.length >= 10) return prev; // Limit to exactly 10
       return [...prev, id];
     });
     // Reset generated teams when selection changes
@@ -79,7 +78,8 @@ export default function Randomizer() {
       return result;
     };
 
-    const combos = combine(activePlayers, 5);
+    const k = Math.floor(activePlayers.length / 2);
+    const combos = combine(activePlayers, k);
 
     for (const teamACombo of combos) {
       const teamBCombo = activePlayers.filter(p => !teamACombo.some(ta => ta.id === p.id));
@@ -101,7 +101,7 @@ export default function Randomizer() {
   };
 
   const generateTeams = useCallback(() => {
-    if (selectedPlayers.length !== 10) return;
+    if (selectedPlayers.length < 2) return;
 
     setIsGenerating(true);
     setTimeout(() => {
@@ -118,12 +118,14 @@ export default function Randomizer() {
       } else {
         // Random LoL split
         const shuffled = [...activePlayers].sort(() => Math.random() - 0.5);
-        const a = shuffled.slice(0, 5);
-        const b = shuffled.slice(5);
-        const roles = [...LOL_ROLES];
+        const half = Math.floor(shuffled.length / 2);
+        const a = shuffled.slice(0, half);
+        const b = shuffled.slice(half);
+        const rolesA = a.map((_, idx) => LOL_ROLES[idx % LOL_ROLES.length]);
+        const rolesB = b.map((_, idx) => LOL_ROLES[idx % LOL_ROLES.length]);
 
-        setTeamA({ players: a, roles: roles });
-        setTeamB({ players: b, roles: roles });
+        setTeamA({ players: a, roles: rolesA });
+        setTeamB({ players: b, roles: rolesB });
       }
 
       setSelectedMap(gameMode === 'lol'
@@ -147,7 +149,7 @@ export default function Randomizer() {
             <span className="text-[#00ff88]">RANDOMIZER</span>
           </motion.h1>
           <motion.p initial={{ y: 20, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: 0.1 }}
-            className="text-gray-400 mt-3">Selecciona exactamente 10 jugadores para formar equipos equilibrados 5v5</motion.p>
+            className="text-gray-400 mt-3">Selecciona los jugadores para formar equipos equilibrados</motion.p>
         </div>
       </div>
 
@@ -180,8 +182,8 @@ export default function Randomizer() {
             <h3 className="text-white font-bold text-sm uppercase tracking-wider flex items-center gap-2">
               <Users size={16} className="text-[#00ff88]" /> 
               Pool de Jugadores 
-              <span className={`px-2 py-0.5 rounded text-xs font-black ${selectedPlayers.length === 10 ? 'bg-green-500/20 text-green-400' : 'bg-yellow-500/10 text-yellow-400'}`}>
-                ({selectedPlayers.length} / 10 Seleccionados)
+              <span className={`px-2 py-0.5 rounded text-xs font-black ${selectedPlayers.length >= 2 ? 'bg-green-500/20 text-green-400' : 'bg-yellow-500/10 text-yellow-400'}`}>
+                ({selectedPlayers.length} Seleccionados)
               </span>
             </h3>
 
@@ -237,15 +239,15 @@ export default function Randomizer() {
           className="text-center mb-12">
           <button 
             onClick={generateTeams} 
-            disabled={isGenerating || selectedPlayers.length !== 10}
+            disabled={isGenerating || selectedPlayers.length < 2}
             className="px-10 py-4 bg-[#00ff88] text-black font-black text-lg rounded-xl hover:bg-[#00cc6a] transition-all hover:scale-105 disabled:opacity-30 disabled:hover:scale-100 flex items-center gap-3 mx-auto"
           >
             {isGenerating ? <RotateCcw size={20} className="animate-spin" /> : <Shuffle size={20} />}
             {isGenerating 
               ? 'Generando...' 
-              : selectedPlayers.length === 10 
+              : selectedPlayers.length >= 2 
                 ? (teamA ? 'Re-Generar Equipos' : 'Generar Equipos') 
-                : `Faltan ${10 - selectedPlayers.length} jugadores`}
+                : 'Selecciona al menos 2 jugadores'}
           </button>
         </motion.div>
 
@@ -310,7 +312,7 @@ export default function Randomizer() {
                   </div>
                   
                   <div className="flex items-center justify-center gap-4 text-xs text-gray-500">
-                    <span>5 vs 5</span>
+                    <span>{teamA.players.length} vs {teamB.players.length}</span>
                     <span>•</span>
                     <span>{gameMode.toUpperCase()}</span>
                   </div>

@@ -1,11 +1,17 @@
 import { useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Link } from 'react-router-dom';
-import { Users, Gamepad2, Trophy, BarChart3, ArrowRight, X } from 'lucide-react';
+import { Users, Gamepad2, Trophy, BarChart3, ArrowRight, X, ChevronLeft, ChevronRight } from 'lucide-react';
+
+const POPUP_IMAGES = [
+  '/images/pop_up.jpeg',
+  '/images/comunicado.png'
+];
 
 export default function Home() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [showPopUp, setShowPopUp] = useState(false);
+  const [currentSlide, setCurrentSlide] = useState(0);
 
   useEffect(() => {
     const hasSeen = sessionStorage.getItem('hasSeenPopUp');
@@ -17,6 +23,16 @@ export default function Home() {
   const handleClose = () => {
     setShowPopUp(false);
     sessionStorage.setItem('hasSeenPopUp', 'true');
+  };
+
+  const handleNextSlide = (e?: React.MouseEvent) => {
+    e?.stopPropagation();
+    setCurrentSlide(prev => (prev + 1) % POPUP_IMAGES.length);
+  };
+
+  const handlePrevSlide = (e?: React.MouseEvent) => {
+    e?.stopPropagation();
+    setCurrentSlide(prev => (prev - 1 + POPUP_IMAGES.length) % POPUP_IMAGES.length);
   };
 
   useEffect(() => {
@@ -182,24 +198,64 @@ export default function Home() {
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.9, opacity: 0 }}
               transition={{ type: 'spring', damping: 25, stiffness: 250 }}
-              className="relative max-w-lg w-full bg-[#121212] border border-white/10 rounded-2xl overflow-hidden shadow-2xl z-10"
+              className="relative max-w-lg w-full bg-[#121212] border border-white/10 rounded-2xl overflow-hidden shadow-2xl z-10 flex flex-col"
             >
               {/* Close button */}
               <button
                 onClick={handleClose}
-                className="absolute top-4 right-4 z-20 p-2 rounded-full bg-black/60 text-white hover:bg-[#00ff88]/20 hover:text-[#00ff88] transition-all border border-white/10"
+                className="absolute top-4 right-4 z-30 p-2 rounded-full bg-black/60 text-white hover:bg-[#00ff88]/20 hover:text-[#00ff88] transition-all border border-white/10"
                 aria-label="Cerrar"
               >
                 <X size={20} />
               </button>
 
+              {/* Navigation Arrows */}
+              <button
+                onClick={handlePrevSlide}
+                className="absolute left-4 top-1/2 -translate-y-1/2 z-20 p-2 rounded-full bg-black/60 text-white hover:bg-[#00ff88]/20 hover:text-[#00ff88] transition-all border border-white/10"
+                aria-label="Anterior"
+              >
+                <ChevronLeft size={24} />
+              </button>
+              <button
+                onClick={handleNextSlide}
+                className="absolute right-4 top-1/2 -translate-y-1/2 z-20 p-2 rounded-full bg-black/60 text-white hover:bg-[#00ff88]/20 hover:text-[#00ff88] transition-all border border-white/10"
+                aria-label="Siguiente"
+              >
+                <ChevronRight size={24} />
+              </button>
+
               {/* Pop-up Image Container */}
-              <div className="relative w-full overflow-hidden flex items-center justify-center bg-black">
-                <img
-                  src="/images/pop_up.jpeg"
-                  alt="Vagales Corp Anuncio"
-                  className="w-full h-auto max-h-[80vh] object-contain select-none"
-                />
+              <div className="relative w-full overflow-hidden flex items-center justify-center bg-black min-h-[40vh] max-h-[75vh]">
+                <AnimatePresence mode="wait">
+                  <motion.img
+                    key={currentSlide}
+                    src={POPUP_IMAGES[currentSlide]}
+                    alt={`Vagales Corp Anuncio ${currentSlide + 1}`}
+                    initial={{ opacity: 0, x: 20 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    exit={{ opacity: 0, x: -20 }}
+                    transition={{ duration: 0.2 }}
+                    className="w-full h-auto max-h-[75vh] object-contain select-none"
+                  />
+                </AnimatePresence>
+              </div>
+
+              {/* Dots Indicator */}
+              <div className="absolute bottom-4 left-0 right-0 flex justify-center gap-2 z-20">
+                {POPUP_IMAGES.map((_, idx) => (
+                  <button
+                    key={idx}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setCurrentSlide(idx);
+                    }}
+                    className={`w-2.5 h-2.5 rounded-full transition-all ${
+                      idx === currentSlide ? 'bg-[#00ff88] scale-110' : 'bg-white/30 hover:bg-white/50'
+                    }`}
+                    aria-label={`Ir a imagen ${idx + 1}`}
+                  />
+                ))}
               </div>
             </motion.div>
           </div>

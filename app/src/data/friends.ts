@@ -514,5 +514,20 @@ export const friends: Friend[] = [
         { map: 'Inferno', result: 'loss', score: '11-13', kd: 'Rating: -0.22', date: 'Hace 5h' },
       ]
     }
+  },
+  {
+    id: 'jarley',
+    nombre: 'Jarley Chica',
+    nickname: 'KeinuX',
+    cumpleanos: '13 de Marzo del 2007',
+    profesion: 'Comerciante de Ancheta',
+    plataforma: 'PC',
+    descripcion: 'Amante al encebollado',
+    color: 'Negro',
+    colorHex: '#1a1a1a',
+    juegos: ['Gta V', 'Cs2', 'Pornhub'],
+    anime: ['Over Flow', 'One Piece', 'Jujutsu kaisen'],
+    aptitudes: { tryhard: 1, troll: 1, flammer: 1, iq: 1, habilidad: 1 },
+    foto: '/images/Jarley.jpg'
   }
 ];
