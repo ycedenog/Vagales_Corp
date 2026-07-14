@@ -1,10 +1,23 @@
-import { useEffect, useRef } from 'react';
-import { motion } from 'framer-motion';
+import { useEffect, useRef, useState } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
 import { Link } from 'react-router-dom';
-import { Users, Gamepad2, Trophy, BarChart3, ArrowRight } from 'lucide-react';
+import { Users, Gamepad2, Trophy, BarChart3, ArrowRight, X } from 'lucide-react';
 
 export default function Home() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const [showPopUp, setShowPopUp] = useState(false);
+
+  useEffect(() => {
+    const hasSeen = sessionStorage.getItem('hasSeenPopUp');
+    if (!hasSeen) {
+      setShowPopUp(true);
+    }
+  }, []);
+
+  const handleClose = () => {
+    setShowPopUp(false);
+    sessionStorage.setItem('hasSeenPopUp', 'true');
+  };
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -157,6 +170,41 @@ export default function Home() {
           ))}
         </div>
       </div>
+
+      <AnimatePresence>
+        {showPopUp && (
+          <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/85 backdrop-blur-md">
+            {/* Backdrop click to close */}
+            <div className="absolute inset-0 cursor-pointer" onClick={handleClose} />
+            
+            <motion.div
+              initial={{ scale: 0.9, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.9, opacity: 0 }}
+              transition={{ type: 'spring', damping: 25, stiffness: 250 }}
+              className="relative max-w-lg w-full bg-[#121212] border border-white/10 rounded-2xl overflow-hidden shadow-2xl z-10"
+            >
+              {/* Close button */}
+              <button
+                onClick={handleClose}
+                className="absolute top-4 right-4 z-20 p-2 rounded-full bg-black/60 text-white hover:bg-[#00ff88]/20 hover:text-[#00ff88] transition-all border border-white/10"
+                aria-label="Cerrar"
+              >
+                <X size={20} />
+              </button>
+
+              {/* Pop-up Image Container */}
+              <div className="relative w-full overflow-hidden flex items-center justify-center bg-black">
+                <img
+                  src="/images/pop_up.jpeg"
+                  alt="Vagales Corp Anuncio"
+                  className="w-full h-auto max-h-[80vh] object-contain select-none"
+                />
+              </div>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }
