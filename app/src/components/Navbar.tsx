@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Home, Users, Gamepad2, Trophy, BarChart3, Shuffle, Menu, X, Crosshair } from 'lucide-react';
+import { Home, Users, Gamepad2, Trophy, BarChart3, Shuffle, Menu, X, Crosshair, Calendar } from 'lucide-react';
 
 const navItems = [
-  { path: '/', label: 'Inicio', icon: Home },
+  { path: '/', label: 'Reunión Anual', icon: Calendar },
+  { path: '/inicio', label: 'Inicio', icon: Home },
   { path: '/miembros', label: 'Miembros', icon: Users },
   { path: '/juegos', label: 'Juegos', icon: Gamepad2 },
   { path: '/cs2', label: 'Clasificación CS2', icon: Crosshair },
@@ -23,7 +24,18 @@ export default function Navbar() {
         <div className="flex items-center justify-between h-16">
           {/* Logo */}
           <Link to="/" className="flex items-center gap-3">
-            <img src="/images/vagales_logo.png" alt="Vagales Corp" className="h-10 w-10 object-contain" />
+            <div className="relative">
+              <img src="/images/vagales_logo.png" alt="Vagales Corp" className="h-10 w-10 object-contain" />
+              <svg
+                viewBox="0 0 36 28"
+                className="absolute -top-3.5 -right-2.5 w-7 h-6 rotate-12 drop-shadow-[0_2px_4px_rgba(0,0,0,0.6)] pointer-events-none"
+                aria-hidden="true"
+              >
+                <path d="M4 21 C8 6, 20 2, 28 11 L24 21 Z" fill="#dc2626" />
+                <rect x="2" y="19" width="24" height="5" rx="2.5" fill="#ffffff" />
+                <circle cx="29" cy="11" r="3.5" fill="#ffffff" />
+              </svg>
+            </div>
             <span className="text-[#00ff88] font-bold text-lg tracking-wider font-['Orbitron'] hidden sm:block">
               VAGALES CORP
             </span>

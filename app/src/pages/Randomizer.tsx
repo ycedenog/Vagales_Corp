@@ -1,8 +1,10 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Shuffle, Users, Swords, Map, RotateCcw, Trophy, Check, Scale } from 'lucide-react';
 import { friends } from '../data/friends';
 import { cs2Leaderboard } from '../data/leaderboard';
+import { RIOT_ACCOUNTS_MAP, getLolEloFromTier } from '../data/riotAccounts';
+import { fetchLoLRank, type LiveLoLRank } from '../services/riotApi';
 
 const LOL_MAPS = ['Grieta del Invocador', 'Abismo de los Lamentos', 'Teamfight Tactics'];
 const LOL_ROLES = ['TOP', 'JUNGLE', 'MID', 'ADC', 'SUPPORT'];
@@ -21,8 +23,33 @@ export default function Randomizer() {
   const [teamB, setTeamB] = useState<Team | null>(null);
   const [selectedMap, setSelectedMap] = useState<string>('');
   const [isGenerating, setIsGenerating] = useState(false);
+  const [lolRankMap, setLolRankMap] = useState<Record<string, LiveLoLRank | null>>({});
+
+  useEffect(() => {
+    let active = true;
+    const loadLolRanks = async () => {
+      for (const [id, config] of Object.entries(RIOT_ACCOUNTS_MAP)) {
+        if (!active || !config) continue;
+        try {
+          const ranked = await fetchLoLRank(config.gameName, config.tagLine, config.region);
+          if (active) {
+            setLolRankMap(prev => ({ ...prev, [id]: ranked }));
+          }
+        } catch {
+          // Keep default fallback Elo if Riot API fails
+        }
+        await new Promise(resolve => setTimeout(resolve, 150));
+      }
+    };
+    loadLolRanks();
+    return () => { active = false; };
+  }, []);
 
   const getPlayerPoints = (id: string): number => {
+    if (gameMode === 'lol') {
+      const ranked = lolRankMap[id];
+      return getLolEloFromTier(ranked?.tier, ranked?.rank);
+    }
     const entry = cs2Leaderboard.find(l => l.playerId === id);
     return entry ? entry.points : 1000; // Default fallback to 1000 Elo
   };
@@ -105,8 +132,6 @@ export default function Randomizer() {
 
     setIsGenerating(true);
     setTimeout(() => {
-      const activePlayers = friends.filter(f => selectedPlayers.includes(f.id));
-
       if (gameMode === 'cs2') {
         const balanced = balanceCS2Teams(selectedPlayers);
         
@@ -116,16 +141,15 @@ export default function Randomizer() {
         setTeamA({ players: balanced.teamA, totalElo: eloA });
         setTeamB({ players: balanced.teamB, totalElo: eloB });
       } else {
-        // Random LoL split
-        const shuffled = [...activePlayers].sort(() => Math.random() - 0.5);
-        const half = Math.floor(shuffled.length / 2);
-        const a = shuffled.slice(0, half);
-        const b = shuffled.slice(half);
-        const rolesA = a.map((_, idx) => LOL_ROLES[idx % LOL_ROLES.length]);
-        const rolesB = b.map((_, idx) => LOL_ROLES[idx % LOL_ROLES.length]);
+        // Balanced LoL split by Riot league Elo
+        const balanced = balanceCS2Teams(selectedPlayers);
+        const rolesA = balanced.teamA.map((_, idx) => LOL_ROLES[idx % LOL_ROLES.length]);
+        const rolesB = balanced.teamB.map((_, idx) => LOL_ROLES[idx % LOL_ROLES.length]);
+        const eloA = balanced.teamA.reduce((sum, p) => sum + getPlayerPoints(p.id), 0);
+        const eloB = balanced.teamB.reduce((sum, p) => sum + getPlayerPoints(p.id), 0);
 
-        setTeamA({ players: a, roles: rolesA });
-        setTeamB({ players: b, roles: rolesB });
+        setTeamA({ players: balanced.teamA, roles: rolesA, totalElo: eloA });
+        setTeamB({ players: balanced.teamB, roles: rolesB, totalElo: eloB });
       }
 
       setSelectedMap(gameMode === 'lol'
@@ -134,7 +158,7 @@ export default function Randomizer() {
       );
       setIsGenerating(false);
     }, 850);
-  }, [gameMode, selectedPlayers]);
+  }, [gameMode, selectedPlayers, lolRankMap]);
 
   const sortedFriends = [...friends].sort((a, b) => a.nickname.localeCompare(b.nickname));
 
@@ -281,7 +305,24 @@ export default function Randomizer() {
                         <img src={p.foto} alt={p.nickname} className="w-8 h-8 rounded-full object-cover border border-red-500/30" />
                         <div className="flex-1 min-w-0">
                           <p className="text-white text-sm font-semibold truncate">{p.nickname}</p>
-                          <p className="text-[10px] text-gray-500 font-medium">Elo: {getPlayerPoints(p.id)}</p>
+                          {gameMode === 'lol' ? (
+                            lolRankMap[p.id] ? (
+                              <div className="flex items-center gap-1.5 mt-0.5">
+                                <img
+                                  src={`https://opgg-static.akamaized.net/images/medals_new/${lolRankMap[p.id]!.tier.toLowerCase()}.png`}
+                                  alt={lolRankMap[p.id]!.tier}
+                                  className="w-7 h-7 object-contain"
+                                />
+                                <span className="text-xs font-semibold text-[#00ff88]">
+                                  {lolRankMap[p.id]!.tier} {lolRankMap[p.id]!.rank}
+                                </span>
+                              </div>
+                            ) : (
+                              <p className="text-[11px] text-gray-500">Unranked</p>
+                            )
+                          ) : (
+                            <p className="text-[10px] text-gray-500 font-medium">Elo: {getPlayerPoints(p.id)}</p>
+                          )}
                         </div>
                         {gameMode === 'lol' && teamA.roles && (
                           <span className="text-[10px] px-2 py-0.5 rounded bg-red-500/20 text-red-400 font-bold">{teamA.roles[i]}</span>
@@ -339,7 +380,24 @@ export default function Randomizer() {
                         <img src={p.foto} alt={p.nickname} className="w-8 h-8 rounded-full object-cover border border-blue-500/30" />
                         <div className="flex-1 min-w-0">
                           <p className="text-white text-sm font-semibold truncate">{p.nickname}</p>
-                          <p className="text-[10px] text-gray-500 font-medium">Elo: {getPlayerPoints(p.id)}</p>
+                          {gameMode === 'lol' ? (
+                            lolRankMap[p.id] ? (
+                              <div className="flex items-center gap-1.5 mt-0.5">
+                                <img
+                                  src={`https://opgg-static.akamaized.net/images/medals_new/${lolRankMap[p.id]!.tier.toLowerCase()}.png`}
+                                  alt={lolRankMap[p.id]!.tier}
+                                  className="w-7 h-7 object-contain"
+                                />
+                                <span className="text-xs font-semibold text-[#00ff88]">
+                                  {lolRankMap[p.id]!.tier} {lolRankMap[p.id]!.rank}
+                                </span>
+                              </div>
+                            ) : (
+                              <p className="text-[11px] text-gray-500">Unranked</p>
+                            )
+                          ) : (
+                            <p className="text-[10px] text-gray-500 font-medium">Elo: {getPlayerPoints(p.id)}</p>
+                          )}
                         </div>
                         {gameMode === 'lol' && teamB.roles && (
                           <span className="text-[10px] px-2 py-0.5 rounded bg-blue-500/20 text-blue-400 font-bold">{teamB.roles[i]}</span>

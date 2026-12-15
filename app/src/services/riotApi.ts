@@ -83,11 +83,43 @@ export interface LiveChampionMastery {
   icon: string;
 }
 
+export interface LiveLoLRank {
+  tier: string;
+  rank: string;
+  leaguePoints: number;
+}
+
+export async function fetchLoLRank(
+  gameName: string,
+  tagLine: string,
+  region: string
+): Promise<LiveLoLRank | null> {
+  const accountData = await fetchFromRiot(
+    'americas.api.riotgames.com',
+    `/riot/account/v1/accounts/by-riot-id/${encodeURIComponent(gameName)}/${encodeURIComponent(tagLine)}`
+  );
+  if (!accountData?.puuid) return null;
+
+  const entries = await fetchFromRiot(
+    `${region}.api.riotgames.com`,
+    `/lol/league/v4/entries/by-puuid/${accountData.puuid}`
+  );
+  if (!Array.isArray(entries) || entries.length === 0) return null;
+
+  const solo = entries.find((e: { queueType?: string }) => e.queueType === 'RANKED_SOLO_5x5') || entries[0];
+  return {
+    tier: solo.tier,
+    rank: solo.rank,
+    leaguePoints: solo.leaguePoints ?? 0,
+  };
+}
+
 export interface LiveLoLStats {
   summonerName: string;
   summonerLevel: number;
   summonerIcon: string;
   topChampions: LiveChampionMastery[];
+  soloRank?: LiveLoLRank | null;
 }
 
 export async function fetchFullLoLStats(
@@ -138,10 +170,29 @@ export async function fetchFullLoLStats(
     };
   });
 
+  // 4. Fetch Solo/Duo Rank
+  let soloRank: LiveLoLRank | null = null;
+  try {
+    const entries = await fetchFromRiot(summonerHost, `/lol/league/v4/entries/by-puuid/${puuid}`);
+    if (Array.isArray(entries) && entries.length > 0) {
+      const solo = entries.find((e: { queueType?: string }) => e.queueType === 'RANKED_SOLO_5x5') || entries[0];
+      if (solo?.tier) {
+        soloRank = {
+          tier: solo.tier,
+          rank: solo.rank || '',
+          leaguePoints: solo.leaguePoints ?? 0,
+        };
+      }
+    }
+  } catch {
+    soloRank = null;
+  }
+
   return {
     summonerName: `${gameNameResolved}#${tagLineResolved}`,
     summonerLevel,
     summonerIcon: `https://ddragon.leagueoflegends.com/cdn/${version}/img/profileicon/${profileIconId}.png`,
-    topChampions
+    topChampions,
+    soloRank
   };
 }

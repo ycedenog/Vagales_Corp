@@ -3,26 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Search, Star, Award, Sword, RefreshCw, AlertTriangle, CheckCircle2, X, Globe } from 'lucide-react';
 import { friends } from '../data/friends';
 import { fetchFullLoLStats, LiveLoLStats } from '../services/riotApi';
-
-const RIOT_ACCOUNTS_MAP: Record<string, { gameName: string; tagLine: string; region: string } | null> = {
-  andrew: { gameName: 'Rip peep', tagLine: '111', region: 'la1' },
-  sergio: { gameName: 'Snorlaxx', tagLine: '7173', region: 'la1' }, // Dani
-  david: { gameName: 'Alias Jr', tagLine: 'Ñeta', region: 'la1' },
-  eduardo: { gameName: 'el shaco guzman', tagLine: 'CDS', region: 'la1' },
-  fudokisho: { gameName: 'Ing ChonGuero', tagLine: 'ECU', region: 'la1' },
-  jeremy: { gameName: 'DevourmentG', tagLine: 'BSC', region: 'la1' }, // Geremy
-  gianni: { gameName: 'El Niño PolIa', tagLine: 'FCB', region: 'la1' },
-  jim: { gameName: 'EL CHIVO 666', tagLine: 'ECU', region: 'la1' },
-  jordan: { gameName: 'ShΔüna', tagLine: 'Jor', region: 'la1' },
-  nayib: { gameName: 'Nayib', tagLine: '001', region: 'la1' },
-  jose: { gameName: 'RusoZ26', tagLine: 'LAN', region: 'la1' }, // Ruso
-  subiaga: { gameName: 'ketsup', tagLine: 'ppga', region: 'la1' },
-  tommy: { gameName: 'IngMendoza', tagLine: '1514', region: 'la1' },
-  william: { gameName: 'WILL EzMID', tagLine: '420', region: 'la1' },
-  yonkani: { gameName: 'Isabel', tagLine: 'uwu', region: 'la1' },
-  jaren: null,
-  miguel: null
-};
+import { RIOT_ACCOUNTS_MAP } from '../data/riotAccounts';
 
 export default function LoLStats() {
   const [search, setSearch] = useState('');
@@ -67,6 +48,7 @@ export default function LoLStats() {
             setLoadingMap(prev => ({ ...prev, [id]: false }));
           }
         }
+        await new Promise(resolve => setTimeout(resolve, 150));
         // Delay between players to prevent dev key burst blocks
         await new Promise(resolve => setTimeout(resolve, 350));
       }
@@ -331,6 +313,23 @@ export default function LoLStats() {
                             Nivel {dispSummonerLevel}
                           </span>
                         )}
+                        {liveData?.soloRank ? (
+                          <div className="flex items-center gap-1.5 mt-1">
+                            <img
+                              src={`https://opgg-static.akamaized.net/images/medals_new/${liveData.soloRank.tier.toLowerCase()}.png`}
+                              alt={liveData.soloRank.tier}
+                              className="w-9 h-9 object-contain"
+                            />
+                            <span className="text-[11px] font-semibold text-[#00ff88]">
+                              {liveData.soloRank.tier} {liveData.soloRank.rank}
+                            </span>
+                            <span className="text-[10px] text-gray-400">
+                              ({liveData.soloRank.leaguePoints} LP)
+                            </span>
+                          </div>
+                        ) : liveData ? (
+                          <span className="text-[10px] text-gray-500 mt-1 block">Unranked</span>
+                        ) : null}
                       </div>
                     </div>
 

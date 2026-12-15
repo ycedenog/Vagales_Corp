@@ -9,8 +9,8 @@ export default function Miembros() {
   const [scrollOffset, setScrollOffset] = useState(0);
   const CARD_WIDTH = 200;
   const GAP = 16;
-  const totalWidth = friends.length * (CARD_WIDTH + GAP);
-  const maxScroll = Math.max(0, totalWidth - (CARD_WIDTH + GAP) * 5);
+  const totalWidth = friends.length * (CARD_WIDTH + GAP) - GAP;
+  const maxScroll = Math.max(0, totalWidth - 900);
 
   const scroll = useCallback((direction: 'left' | 'right') => {
     setScrollOffset(prev => {
@@ -38,7 +38,7 @@ export default function Miembros() {
   const selectedFriend = selectedIndex !== null ? friends[selectedIndex] : null;
 
   return (
-    <div className="relative w-full min-h-screen overflow-hidden bg-[#0a0a0a] pt-16">
+    <div className="relative w-full min-h-screen overflow-hidden bg-[#0a0a0a] pt-16 pb-16">
       <AnimatePresence mode="wait">
         {selectedIndex === null ? (
           <motion.div
