@@ -3,7 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Search, Star, Award, Sword, RefreshCw, AlertTriangle, CheckCircle2, X, Globe } from 'lucide-react';
 import { friends } from '../data/friends';
 import { fetchFullLoLStats, LiveLoLStats } from '../services/riotApi';
-import { RIOT_ACCOUNTS_MAP } from '../data/riotAccounts';
+import { RIOT_ACCOUNTS_MAP, getLolEloFromTier } from '../data/riotAccounts';
 
 export default function LoLStats() {
   const [search, setSearch] = useState('');
@@ -87,19 +87,34 @@ export default function LoLStats() {
     }
   };
 
-  const filtered = friends.filter(f => {
-    const q = search.toLowerCase();
-    // Allow searching local list by tag or normal names
-    const config = RIOT_ACCOUNTS_MAP[f.id];
-    const riotIdString = config ? `${config.gameName}#${config.tagLine}`.toLowerCase() : '';
-    
-    return (
-      f.nickname.toLowerCase().includes(q) ||
-      f.nombre.toLowerCase().includes(q) ||
-      (f.summonerName && f.summonerName.toLowerCase().includes(q)) ||
-      riotIdString.includes(q)
-    );
-  });
+  const filtered = friends
+    .filter(f => {
+      const q = search.toLowerCase();
+      // Allow searching local list by tag or normal names
+      const config = RIOT_ACCOUNTS_MAP[f.id];
+      const riotIdString = config ? `${config.gameName}#${config.tagLine}`.toLowerCase() : '';
+      
+      return (
+        f.nickname.toLowerCase().includes(q) ||
+        f.nombre.toLowerCase().includes(q) ||
+        (f.summonerName && f.summonerName.toLowerCase().includes(q)) ||
+        riotIdString.includes(q)
+      );
+    })
+    .sort((a, b) => {
+      const rankA = liveStatsMap[a.id]?.soloRank;
+      const rankB = liveStatsMap[b.id]?.soloRank;
+      const eloA = rankA ? getLolEloFromTier(rankA.tier, rankA.rank) : -1;
+      const eloB = rankB ? getLolEloFromTier(rankB.tier, rankB.rank) : -1;
+
+      if (eloB !== eloA) return eloB - eloA;
+
+      const lpA = rankA?.leaguePoints ?? 0;
+      const lpB = rankB?.leaguePoints ?? 0;
+      if (lpB !== lpA) return lpB - lpA;
+
+      return a.nickname.localeCompare(b.nickname);
+    });
 
   const showGlobalSearchPrompt = search.includes('#');
 
